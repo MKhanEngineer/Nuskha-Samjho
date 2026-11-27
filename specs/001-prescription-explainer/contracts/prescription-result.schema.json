@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nuskha-samjho.local/contracts/prescription-result.schema.json",
+  "title": "Prescription Analysis Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "image_status",
+    "details",
+    "explanation_language",
+    "explanation",
+    "needs_professional_confirmation",
+    "user_message_code"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque identifier matching the processing request; must not contain patient information."
+    },
+    "image_status": {
+      "enum": ["readable", "partially_readable", "unreadable", "not_prescription", "multiple_prescriptions", "processing_failed"]
+    },
+    "details": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/prescriptionDetail" }
+    },
+    "explanation_language": { "enum": ["ur", "ps"] },
+    "explanation": { "type": ["string", "null"] },
+    "needs_professional_confirmation": { "type": "boolean" },
+    "user_message_code": {
+      "enum": ["success", "partial_uncertainty", "invalid_upload", "unreadable_image", "not_prescription", "multiple_prescriptions", "provider_unavailable", "rate_limited", "model_output_invalid", "language_unavailable", "processing_failed"]
+    }
+  },
+  "$defs": {
+    "extractedField": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Every extracted field is present. Use status not_present and null source_text, evidence, value, and issue when the source contains no value.",
+      "required": ["status", "source_text", "evidence", "value", "issue"],
+      "properties": {
+        "status": { "enum": ["confirmed", "unclear", "not_present"] },
+        "source_text": { "type": ["string", "null"], "description": "Visible source transcription; null when no source value is present." },
+        "evidence": { "type": ["string", "null"], "description": "Source fragment supporting a confirmed value; null when not present or unresolved." },
+        "value": { "type": ["string", "null"], "description": "Supported value for display; null when not present or unresolved." },
+        "issue": { "enum": ["illegible", "ambiguous", "conflicting", "unsupported", null] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "confirmed" } }, "required": ["status"] },
+          "then": {
+            "properties": {
+              "source_text": { "type": "string", "minLength": 1 },
+              "evidence": { "type": "string", "minLength": 1 },
+              "value": { "type": "string", "minLength": 1 },
+              "issue": { "type": "null" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "unclear" } }, "required": ["status"] },
+          "then": {
+            "properties": {
+              "value": { "type": "null" },
+              "issue": { "enum": ["illegible", "ambiguous", "conflicting", "unsupported"] }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "not_present" } }, "required": ["status"] },
+          "then": {
+            "properties": {
+              "source_text": { "type": "null" },
+              "evidence": { "type": "null" },
+              "value": { "type": "null" },
+              "issue": { "type": "null" }
+            }
+          }
+        }
+      ]
+    },
+    "prescriptionDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["medicine_name", "dosage", "timing", "additional_instruction"],
+      "properties": {
+        "medicine_name": { "$ref": "#/$defs/extractedField" },
+        "dosage": { "$ref": "#/$defs/extractedField" },
+        "timing": { "$ref": "#/$defs/extractedField" },
+        "additional_instruction": { "$ref": "#/$defs/extractedField" }
+      }
+    }
+  }
+}

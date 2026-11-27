@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nuskha-samjho"
+version = "0.1.0"
+description = "An Urdu and Pashto prescription explanation assistant."
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "google-adk==2.13.0",
+    "httpx>=0.28,<1",
+    "Pillow==12.3.0",
+    "pydantic==2.14.4",
+    "python-dotenv>=1,<2",
+    "streamlit==1.66.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "jsonschema==4.26.0",
+    "pytest==9.2.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nuskha_samjho"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
