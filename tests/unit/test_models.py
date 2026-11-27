@@ -68,32 +68,3 @@ def test_request_repr_does_not_expose_uploaded_bytes() -> None:
     )
 
     assert "private-image-sentinel" not in repr(request)
-
-
-def test_gemini_response_schema_omits_unsupported_additional_properties() -> None:
-    from google.genai import _transformers
-
-    schema = _transformers.t_schema(None, PrescriptionAnalysis)
-    schema_dict = schema.model_dump(
-        exclude_unset=True, exclude_none=True, by_alias=True
-    )
-
-    def find_additional_properties(value):
-        if isinstance(value, dict):
-            if {"additionalProperties", "additional_properties"} & value.keys():
-                return True
-            return any(find_additional_properties(child) for child in value.values())
-        if isinstance(value, list):
-            return any(find_additional_properties(child) for child in value)
-        return False
-
-    assert not find_additional_properties(schema_dict)
-    assert set(schema_dict["properties"]) >= {
-        "request_id",
-        "image_status",
-        "details",
-        "explanation_language",
-        "explanation",
-        "needs_professional_confirmation",
-        "user_message_code",
-    }

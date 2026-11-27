@@ -1,4 +1,4 @@
-"""Contract checks for the internal Gemini/application result shape."""
+"""Contract checks for the internal application result shape."""
 
 from copy import deepcopy
 import json
@@ -32,7 +32,7 @@ def test_valid_analysis_payload_matches_contract(language: str) -> None:
 
 def test_contract_rejects_missing_required_detail_field() -> None:
     payload = analysis_payload()
-    del payload["details"][0]["additional_instruction"]
+    del payload["details"][0]["frequency"]
 
     assert list(VALIDATOR.iter_errors(payload))
 

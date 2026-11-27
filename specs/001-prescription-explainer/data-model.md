@@ -21,7 +21,8 @@ Represents one medicine entry and its individually assessed fields.
 |---|---|---:|---|
 | medicine_name | ExtractedField | Yes | May be `confirmed` only when source evidence is present and unambiguous; otherwise `unclear` or `not_present`. |
 | dosage | ExtractedField | Yes | Keep source text and value separate; do not convert units or fill absent quantities. |
-| timing | ExtractedField | Yes | Preserve source wording; do not infer frequency or meal relation. |
+| frequency | ExtractedField | Yes | Preserve a directly readable count or rate, such as times per day; never infer it. |
+| timing | ExtractedField | Yes | Preserve directly readable time-of-day, meal relation, or schedule wording; do not infer it. |
 | additional_instruction | ExtractedField | Yes | Always include the field. Use `status: not_present` with null source text, evidence, value, and issue when no additional instruction is written; include only directly readable instruction text otherwise. |
 
 ### ExtractedField

@@ -26,6 +26,7 @@ st.set_page_config(page_title="Nuskha Samjho", page_icon="💊")
 st.title("Nuskha Samjho")
 st.write("Upload one prescription image to read its visible instructions.")
 st.info("This tool can make mistakes. Confirm medicine names and instructions with a pharmacist or doctor.")
+st.caption("Gemini analyzes the uploaded image. Handwriting and unclear fields may not be readable; confirm all instructions with a pharmacist or doctor.")
 
 language_label = st.selectbox("Explanation language", ["Urdu", "Pashto"])
 language = "ur" if language_label == "Urdu" else "ps"
@@ -73,10 +74,13 @@ if result is not None:
     if not result.details and result.image_status.value in {"readable", "partially_readable"}:
         st.warning("No medicine details could be safely extracted.")
     for index, detail in enumerate(result.details, start=1):
-        st.markdown(f"**Medicine {index}**")
+        st.markdown(f"**Prescription line {index}**")
+        if detail.medicine_name.source_text:
+            st.write(f"Visible source text: {detail.medicine_name.source_text}")
         for label, field in (
             ("Medicine name", detail.medicine_name),
             ("Dosage", detail.dosage),
+            ("Frequency", detail.frequency),
             ("Timing", detail.timing),
             ("Additional instruction", detail.additional_instruction),
         ):
@@ -108,6 +112,8 @@ if result is not None:
                     st.warning(safe_message(UserMessageCode.TTS_FAILED))
             if st.session_state.get("audio"):
                 st.audio(st.session_state["audio"], format="audio/mpeg")
+        else:
+            st.caption("Speech playback is unavailable because ElevenLabs is not configured.")
 
     if result.needs_professional_confirmation:
         st.warning("Some information is unclear. Do not rely on it until a pharmacist or doctor confirms it.")

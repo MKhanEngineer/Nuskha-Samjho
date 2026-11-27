@@ -1,27 +1,11 @@
-# Quickstart and Validation Guide
+# Quickstart and Validation
 
-This guide records repeatable local checks and distinguishes offline verification from checks that need a live provider.
+The runtime uses a Google ADK root agent backed by Gemini Vision, with validated transient results and optional ElevenLabs speech. Streamlit and ADK Web use the same agent-backed service.
 
-## Prerequisites
+1. Install Python 3.11–3.14 and `uv`.
+2. Run `uv sync --extra dev`.
+3. If `.env` does not exist, copy `.env.example` to `.env`; configure `GOOGLE_API_KEY` and set `ELEVENLABS_API_KEY` for speech.
+4. Run `uv run pytest -q`.
+5. Launch ADK Web with `uv run adk web src/nuskha_samjho/agent --no_use_local_storage` or the Streamlit UI with `uv run streamlit run app.py`.
 
-- Python version pinned by the implementation plan.
-- Project dependencies installed from the eventual lock file.
-- A Gemini API credential available through a local environment or Streamlit secret configuration; never commit it.
-- Synthetic or consented/de-identified test prescription images. Do not use real personal prescriptions in source control.
-
-## Local Checks
-
-1. Run `uv run pytest -q`. On 2026-11-27 the complete offline suite passed: 62 tests, with no skips. Image checks and prescription-service tests use synthetic images and mocked Gemini responses; both `ur` and `ps` request/response paths are covered.
-2. Start the UI with `uv run streamlit run app.py`. On 2026-11-27 the server started and its `/_stcore/health` endpoint returned `ok`. The UI was not exercised through a browser upload in this environment.
-3. Set `GOOGLE_API_KEY` locally or in `.streamlit/secrets.toml` and submit an approved synthetic image to test live Gemini extraction. This was not run during the 2026-11-27 verification because no key or secret file was available.
-4. Set `ELEVENLABS_API_KEY` to enable voice generation. Mocked API request, success, timeout, authentication, rate-limit, server-error, and empty-response behavior are covered by tests. A live audio request was not run because no key was available.
-
-## Release Readiness Checks
-
-- Urdu and Pashto explanations reviewed by fluent speakers.
-- Health-domain reviewer confirms the safety copy and no unsupported treatment advice.
-- Privacy check confirms no image or extracted text is written to disk, persisted in application history, or included in logs/telemetry.
-- Gemini provider data handling, image limits, and deployment configuration reviewed before real prescription processing.
-- Representative image latency and model/API costs measured; thresholds agreed before release.
-
-For result fields and validation semantics, see [data-model.md](data-model.md) and [contracts/prescription-result.schema.json](contracts/prescription-result.schema.json).
+The automated tests cover image validation, ADK orchestration with mocked model responses, conservative evidence checking, typed result handling, Streamlit flow, and mocked ElevenLabs behavior. Live Gemini extraction and live ElevenLabs output require valid credentials and network access. Verify all extracted instructions with a pharmacist or doctor.

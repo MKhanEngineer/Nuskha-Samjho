@@ -34,6 +34,7 @@ def analysis_payload(language: str = "ur") -> dict[str, Any]:
     confirmed_timing = extracted_field(
         "confirmed", source_text="TIME-TEST", evidence="TIME-TEST", value="TIME-TEST"
     )
+    not_present_frequency = extracted_field("not_present")
     not_present = extracted_field("not_present")
     return {
         "request_id": "opaque-test-request-001",
@@ -42,6 +43,7 @@ def analysis_payload(language: str = "ur") -> dict[str, Any]:
             {
                 "medicine_name": confirmed_name,
                 "dosage": confirmed_dose,
+                "frequency": not_present_frequency,
                 "timing": confirmed_timing,
                 "additional_instruction": not_present,
             }

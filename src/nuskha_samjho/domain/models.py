@@ -33,29 +33,12 @@ class ImageStatus(StrEnum):
     PROCESSING_FAILED = "processing_failed"
 
 
-class _GeminiResponseModel(BaseModel):
-    """Pydantic response base with a Gemini-compatible generated schema."""
+class _CheckedResultModel(BaseModel):
+    """Strict immutable model for locally checked extraction results."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    @classmethod
-    def __get_pydantic_json_schema__(cls, core_schema, handler):
-        schema = handler(core_schema)
-
-        def remove_additional_properties(value):
-            if isinstance(value, dict):
-                value.pop("additionalProperties", None)
-                for child in value.values():
-                    remove_additional_properties(child)
-            elif isinstance(value, list):
-                for child in value:
-                    remove_additional_properties(child)
-
-        remove_additional_properties(schema)
-        return schema
-
-
-class ExtractedField(_GeminiResponseModel):
+class ExtractedField(_CheckedResultModel):
     """One independently assessed value read from the prescription."""
 
     status: FieldStatus
@@ -79,11 +62,12 @@ class ExtractedField(_GeminiResponseModel):
         return self
 
 
-class PrescriptionDetail(_GeminiResponseModel):
+class PrescriptionDetail(_CheckedResultModel):
     """A medicine entry, with independent fields for each instruction."""
 
     medicine_name: ExtractedField
     dosage: ExtractedField
+    frequency: ExtractedField
     timing: ExtractedField
     additional_instruction: ExtractedField
 
@@ -99,7 +83,7 @@ class PrescriptionRequest(BaseModel):
     request_id: str = Field(default_factory=lambda: uuid4().hex, min_length=1)
 
 
-class PrescriptionAnalysis(_GeminiResponseModel):
+class PrescriptionAnalysis(_CheckedResultModel):
     """The checked result displayed for the current request only."""
 
     request_id: str = Field(min_length=1)
@@ -116,6 +100,7 @@ class PrescriptionAnalysis(_GeminiResponseModel):
             fields = (
                 detail.medicine_name,
                 detail.dosage,
+                detail.frequency,
                 detail.timing,
                 detail.additional_instruction,
             )

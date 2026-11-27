@@ -23,12 +23,17 @@ def tts_settings(**overrides) -> Settings:
     return Settings(**defaults)
 
 
+def mp3_frame() -> bytes:
+    """Small structurally valid MPEG-1 Layer III frame for mocked responses."""
+    return b"\xff\xfb\x90\x64" + bytes(413)
+
+
 # ── Happy path ──────────────────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("language_code", ["ur", "ps"])
 def test_synthesize_returns_audio_bytes_on_success(language_code: str) -> None:
-    fake_audio = b"\xff\xfb\x90\x00" * 100  # fake MP3 header bytes
+    fake_audio = mp3_frame()
 
     mock_response = MagicMock()
     mock_response.status_code = 200
@@ -58,7 +63,7 @@ def test_synthesize_returns_audio_bytes_on_success(language_code: str) -> None:
 
 def test_synthesize_sends_correct_voice_and_model_settings() -> None:
     mock_response = MagicMock()
-    mock_response.content = b"audio"
+    mock_response.content = mp3_frame()
     mock_response.raise_for_status = MagicMock()
 
     with patch("nuskha_samjho.tts.service.httpx.Client") as MockClient:
@@ -78,6 +83,26 @@ def test_synthesize_sends_correct_voice_and_model_settings() -> None:
     assert "custom-voice" in url
     assert payload["model_id"] == "eleven_turbo_v2"
     assert "voice_settings" in payload
+
+
+@pytest.mark.parametrize("language_code", ["ur", "ps"])
+def test_legacy_multilingual_v2_config_uses_v4_for_urdu_and_pashto(language_code: str) -> None:
+    mock_response = MagicMock()
+    mock_response.content = mp3_frame()
+    mock_response.raise_for_status = MagicMock()
+    with patch("nuskha_samjho.tts.service.httpx.Client") as MockClient:
+        client = MagicMock()
+        client.post.return_value = mock_response
+        client.__enter__ = MagicMock(return_value=client)
+        client.__exit__ = MagicMock(return_value=False)
+        MockClient.return_value = client
+        synthesize_speech(
+            "synthetic test", tts_settings(elevenlabs_model_id="eleven_multilingual_v2"),
+            language_code=language_code,
+        )
+    payload = client.post.call_args.kwargs["json"]
+    assert payload["model_id"] == "eleven_v4"
+    assert payload["language_code"] == language_code
 
 
 # ── Missing key ─────────────────────────────────────────────────────────────
@@ -226,6 +251,24 @@ def test_empty_response_body_maps_to_tts_failed() -> None:
     assert exc_info.value.code is UserMessageCode.TTS_FAILED
 
 
+def test_non_mp3_success_body_maps_to_tts_failed() -> None:
+    mock_response = MagicMock()
+    mock_response.content = b"<html>not an audio response</html>"
+    mock_response.raise_for_status = MagicMock()
+
+    with patch("nuskha_samjho.tts.service.httpx.Client") as MockClient:
+        client_instance = MagicMock()
+        client_instance.post.return_value = mock_response
+        client_instance.__enter__ = MagicMock(return_value=client_instance)
+        client_instance.__exit__ = MagicMock(return_value=False)
+        MockClient.return_value = client_instance
+
+        with pytest.raises(SafeApplicationError) as exc_info:
+            synthesize_speech("text", tts_settings())
+
+    assert exc_info.value.code is UserMessageCode.TTS_FAILED
+
+
 # ── Credential safety ──────────────────────────────────────────────────────
 
 
@@ -293,5 +336,5 @@ def test_load_settings_uses_elevenlabs_defaults_without_config() -> None:
 
     assert settings.elevenlabs_api_key is None
     assert settings.elevenlabs_voice_id == "21m00Tcm4TlvDq8ikWAM"
-    assert settings.elevenlabs_model_id == "eleven_v3"
+    assert settings.elevenlabs_model_id == "eleven_v4"
     assert settings.elevenlabs_timeout_seconds == 30

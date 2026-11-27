@@ -1,5 +1,4 @@
-"""Safe, explicit settings loading for the Google Gemini integration."""
-
+"""Environment settings for Gemini analysis and optional ElevenLabs speech."""
 from __future__ import annotations
 
 import os
@@ -9,98 +8,70 @@ from typing import Mapping
 
 from dotenv import load_dotenv
 
-from nuskha_samjho.domain.errors import SafeApplicationError, UserMessageCode
-
 
 @dataclass(frozen=True)
 class Settings:
-    """Runtime settings; repr intentionally omits API credentials."""
-
     google_api_key: str | None = field(default=None, repr=False)
     gemini_model: str = "gemini-3.8-flash"
-    timeout_seconds: int = 60
-    max_retries: int = 1
+    gemini_timeout_seconds: int = 60
     max_upload_size_mb: int = 10
     elevenlabs_api_key: str | None = field(default=None, repr=False)
     elevenlabs_voice_id: str = "21m00Tcm4TlvDq8ikWAM"
-    elevenlabs_model_id: str = "eleven_v3"
+    elevenlabs_model_id: str = "eleven_v4"
     elevenlabs_timeout_seconds: int = 30
 
     def require_google_api_key(self) -> str:
-        """Return the configured credential or fail with a safe message."""
-
         if not self.google_api_key:
+            from nuskha_samjho.domain.errors import SafeApplicationError, UserMessageCode
             raise SafeApplicationError(UserMessageCode.PROVIDER_UNAVAILABLE)
         return self.google_api_key
 
     def require_elevenlabs_api_key(self) -> str:
-        """Return the ElevenLabs credential or fail with a safe message."""
-
         if not self.elevenlabs_api_key:
+            from nuskha_samjho.domain.errors import SafeApplicationError, UserMessageCode
             raise SafeApplicationError(UserMessageCode.TTS_UNAVAILABLE)
         return self.elevenlabs_api_key
 
 
-def load_settings(
-    environ: Mapping[str, str] | None = None,
-    secrets: Mapping[str, object] | None = None,
-) -> Settings:
-    """Load settings from environment variables, then an optional secrets map.
-
-    Environment values take precedence. This function never prints or logs
-    settings, and the credential is excluded from the Settings repr.
-    """
-
+def load_settings(environ: Mapping[str, str] | None = None, secrets: Mapping[str, object] | None = None) -> Settings:
     if environ is None:
         load_dotenv(dotenv_path=Path.cwd() / ".env", override=False)
         values = os.environ
     else:
         values = environ
-    secret_values = {} if secrets is None else secrets
-    api_key = values.get("GOOGLE_API_KEY") or secret_values.get("GOOGLE_API_KEY")
-    if api_key is not None and not isinstance(api_key, str):
+    secrets = secrets or {}
+    google_key = values.get("GOOGLE_API_KEY") or secrets.get("GOOGLE_API_KEY")
+    if google_key is not None and not isinstance(google_key, str):
         raise ValueError("GOOGLE_API_KEY must be a string.")
-    normalized_key = api_key.strip() if isinstance(api_key, str) else None
-
+    google_key = google_key.strip() or None if isinstance(google_key, str) else None
     model = values.get("NUSKHA_GEMINI_MODEL", "gemini-3.8-flash").strip()
     if not model:
         raise ValueError("NUSKHA_GEMINI_MODEL must not be empty.")
-
-    elevenlabs_key = values.get("ELEVENLABS_API_KEY") or secret_values.get("ELEVENLABS_API_KEY")
-    if elevenlabs_key is not None and not isinstance(elevenlabs_key, str):
+    gemini_timeout = _integer(values, "NUSKHA_GEMINI_TIMEOUT_SECONDS", 60, 1, 300)
+    key = values.get("ELEVENLABS_API_KEY") or secrets.get("ELEVENLABS_API_KEY")
+    if key is not None and not isinstance(key, str):
         raise ValueError("ELEVENLABS_API_KEY must be a string.")
-    normalized_elevenlabs_key = elevenlabs_key.strip() if isinstance(elevenlabs_key, str) else None
-
-    elevenlabs_voice = values.get("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM").strip()
-    elevenlabs_model = values.get("ELEVENLABS_MODEL_ID", "eleven_v3").strip()
-
+    voice = values.get("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM").strip()
+    tts_model = values.get("ELEVENLABS_MODEL_ID", "eleven_v4").strip()
+    timeout = _integer(values, "ELEVENLABS_TIMEOUT_SECONDS", 30, 5, 120)
+    size = _integer(values, "NUSKHA_MAX_UPLOAD_SIZE_MB", 10, 1, 25)
     return Settings(
-        google_api_key=normalized_key or None,
+        google_api_key=google_key,
         gemini_model=model,
-        timeout_seconds=_read_int(values, "NUSKHA_GEMINI_TIMEOUT_SECONDS", 60, 1, 300),
-        max_retries=_read_int(values, "NUSKHA_GEMINI_MAX_RETRIES", 1, 0, 3),
-        max_upload_size_mb=_read_int(values, "NUSKHA_MAX_UPLOAD_SIZE_MB", 10, 1, 25),
-        elevenlabs_api_key=normalized_elevenlabs_key or None,
-        elevenlabs_voice_id=elevenlabs_voice,
-        elevenlabs_model_id=elevenlabs_model,
-        elevenlabs_timeout_seconds=_read_int(values, "ELEVENLABS_TIMEOUT_SECONDS", 30, 5, 120),
+        gemini_timeout_seconds=gemini_timeout,
+        max_upload_size_mb=size,
+        elevenlabs_api_key=key.strip() or None if isinstance(key, str) else None,
+        elevenlabs_voice_id=voice,
+        elevenlabs_model_id=tts_model,
+        elevenlabs_timeout_seconds=timeout,
     )
 
 
-def _read_int(
-    values: Mapping[str, str],
-    key: str,
-    default: int,
-    minimum: int,
-    maximum: int,
-) -> int:
-    raw_value = values.get(key)
-    if raw_value is None:
-        return default
+def _integer(values: Mapping[str, str], name: str, default: int, low: int, high: int) -> int:
     try:
-        value = int(raw_value)
+        value = int(values.get(name, default))
     except (TypeError, ValueError):
-        raise ValueError(f"{key} must be an integer from {minimum} to {maximum}.") from None
-    if not minimum <= value <= maximum:
-        raise ValueError(f"{key} must be an integer from {minimum} to {maximum}.")
+        raise ValueError(f"{name} must be an integer from {low} to {high}.") from None
+    if not low <= value <= high:
+        raise ValueError(f"{name} must be an integer from {low} to {high}.")
     return value
