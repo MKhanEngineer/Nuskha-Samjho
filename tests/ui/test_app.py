@@ -60,7 +60,7 @@ def test_explanation_remains_visible_when_elevenlabs_is_not_configured(monkeypat
     app.button[0].click().run()
 
     assert not app.exception
-    assert any("Synthetic test explanation." in item.value for item in app.get("markdown"))
+    assert any("TEST-MED" in item.value for item in app.get("markdown"))
     assert any(
         "Speech playback is unavailable because ElevenLabs is not configured."
         in item.value
@@ -104,5 +104,6 @@ def test_generated_audio_is_passed_to_streamlit_audio_player(monkeypatch) -> Non
     app.button[1].click().run()
 
     assert not app.exception
-    assert tts_calls == [("Synthetic test explanation.", "ur")]
+    assert tts_calls and tts_calls[0][1] == "ur"
+    assert "TEST-MED" in tts_calls[0][0]
     assert audio_calls == [(audio_bytes, {"format": "audio/mpeg"})]

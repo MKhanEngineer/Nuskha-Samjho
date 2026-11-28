@@ -23,6 +23,9 @@ htmlcov/
 *.save
 *.save.*
 
+# ADK local session data
+src/nuskha_samjho/agent/.adk/
+
 # Local editor and operating system files
 .vscode/
 .idea/

@@ -12,7 +12,11 @@ from dotenv import load_dotenv
 @dataclass(frozen=True)
 class Settings:
     google_api_key: str | None = field(default=None, repr=False)
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_fallback_models: tuple[str, ...] = (
+        "gemini-flash-lite-latest",
+        "gemini-flash-latest",
+    )
     gemini_timeout_seconds: int = 60
     max_upload_size_mb: int = 10
     elevenlabs_api_key: str | None = field(default=None, repr=False)
@@ -44,9 +48,16 @@ def load_settings(environ: Mapping[str, str] | None = None, secrets: Mapping[str
     if google_key is not None and not isinstance(google_key, str):
         raise ValueError("GOOGLE_API_KEY must be a string.")
     google_key = google_key.strip() or None if isinstance(google_key, str) else None
-    model = values.get("NUSKHA_GEMINI_MODEL", "gemini-3.8-flash").strip()
+    model = values.get("NUSKHA_GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     if not model:
         raise ValueError("NUSKHA_GEMINI_MODEL must not be empty.")
+    fallback_raw = values.get(
+        "NUSKHA_GEMINI_FALLBACK_MODELS",
+        "gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-flash-latest",
+    )
+    fallback_models = tuple(
+        item.strip() for item in fallback_raw.split(",") if item.strip()
+    )
     gemini_timeout = _integer(values, "NUSKHA_GEMINI_TIMEOUT_SECONDS", 60, 1, 300)
     key = values.get("ELEVENLABS_API_KEY") or secrets.get("ELEVENLABS_API_KEY")
     if key is not None and not isinstance(key, str):
@@ -58,6 +69,7 @@ def load_settings(environ: Mapping[str, str] | None = None, secrets: Mapping[str
     return Settings(
         google_api_key=google_key,
         gemini_model=model,
+        gemini_fallback_models=fallback_models,
         gemini_timeout_seconds=gemini_timeout,
         max_upload_size_mb=size,
         elevenlabs_api_key=key.strip() or None if isinstance(key, str) else None,

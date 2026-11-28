@@ -4,7 +4,12 @@ from nuskha_samjho.config import load_settings
 def test_reads_gemini_and_optional_tts_settings():
     settings = load_settings(environ={})
     assert settings.google_api_key is None
-    assert settings.gemini_model == "gemini-3.8-flash"
+    assert settings.gemini_model == "gemini-3.5-flash-lite"
+    assert settings.gemini_fallback_models == (
+        "gemini-3.5-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-flash-latest",
+    )
     assert settings.elevenlabs_api_key is None
     assert settings.elevenlabs_model_id == "eleven_v4"
     assert settings.max_upload_size_mb == 10

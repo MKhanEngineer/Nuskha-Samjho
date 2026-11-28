@@ -9,9 +9,16 @@ from nuskha_samjho.domain.errors import SafeApplicationError, UserMessageCode
 from nuskha_samjho.image_processing.validation import validate_upload
 
 
-def image_bytes(image_format: str) -> bytes:
+def image_bytes(image_format: str, size: tuple[int, int] = (400, 400)) -> bytes:
     stream = BytesIO()
-    Image.new("RGB", (3, 3), "white").save(stream, format=image_format)
+    image = Image.new("RGB", size, "white")
+    for y in range(20, size[1] - 20, 24):
+        for x in range(20, size[0] - 20, 24):
+            color = (0, 0, 0) if (x // 24 + y // 24) % 2 == 0 else (255, 255, 255)
+            for dx in range(12):
+                for dy in range(12):
+                    image.putpixel((x + dx, y + dy), color)
+    image.save(stream, format=image_format)
     return stream.getvalue()
 
 

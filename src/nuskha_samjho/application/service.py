@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
+
+logger = logging.getLogger(__name__)
 
 from google.adk.runners import InMemoryRunner
 from google.genai import types
@@ -83,7 +86,7 @@ def analyze_upload(data: bytes, language: str, settings: Settings) -> Prescripti
 def _agent_for_settings(settings: Settings):
     from nuskha_samjho.agent import create_agent
 
-    return create_agent(settings.gemini_model)
+    return create_agent(settings.gemini_model, settings.gemini_fallback_models)
 
 
 async def _run_agent(runner: InMemoryRunner, content: types.Content) -> list:
@@ -144,7 +147,8 @@ def _require_evidence(result: PrescriptionAnalysis) -> PrescriptionAnalysis:
     if not raw["details"]:
         uncertain = True
     if uncertain:
-        raw["explanation"] = None
         raw["needs_professional_confirmation"] = True
         raw["user_message_code"] = UserMessageCode.PARTIAL_UNCERTAINTY.value
+        if raw["image_status"] == ImageStatus.UNREADABLE.value:
+            raw["explanation"] = None
     return PrescriptionAnalysis.model_validate(raw)

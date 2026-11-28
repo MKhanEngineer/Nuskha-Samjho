@@ -12,9 +12,16 @@ from nuskha_samjho.domain.models import PrescriptionAnalysis
 from tests.fixtures.prescriptions import analysis_payload
 
 
-def png():
+def png(size=(400, 400)):
     out = BytesIO()
-    Image.new("RGB", (10, 10), "white").save(out, "PNG")
+    image = Image.new("RGB", size, "white")
+    for y in range(20, size[1] - 20, 24):
+        for x in range(20, size[0] - 20, 24):
+            color = (0, 0, 0) if (x // 24 + y // 24) % 2 == 0 else (255, 255, 255)
+            for dx in range(12):
+                for dy in range(12):
+                    image.putpixel((x + dx, y + dy), color)
+    image.save(out, "PNG")
     return out.getvalue()
 
 
@@ -111,5 +118,4 @@ def test_confirmed_field_without_matching_evidence_is_downgraded():
     result = service._require_evidence(PrescriptionAnalysis.model_validate(payload))
     assert result.details[0].dosage.value is None
     assert result.needs_professional_confirmation
-    assert result.explanation is None
     assert result.user_message_code is UserMessageCode.PARTIAL_UNCERTAINTY

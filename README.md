@@ -140,7 +140,8 @@ Edit `.env` locally and provide credentials only for services you are allowed to
 | --- | --- | --- |
 | `GOOGLE_API_KEY` | For Gemini | Google AI Studio API key. Keep it private. |
 | `GOOGLE_GENAI_USE_VERTEXAI` | No | `.env.example` sets `FALSE` for the Google AI Studio API-key path. |
-| `NUSKHA_GEMINI_MODEL` | No | Gemini model name; default `gemini-3.8-flash`. |
+| `NUSKHA_GEMINI_MODEL` | No | Gemini model name; default `gemini-3.5-flash-lite`. |
+| `NUSKHA_GEMINI_FALLBACK_MODELS` | No | Comma-separated fallback models; default `gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-flash-latest`. |
 | `NUSKHA_GEMINI_TIMEOUT_SECONDS` | No | Gemini request timeout; default `60` seconds. |
 | `NUSKHA_MAX_UPLOAD_SIZE_MB` | No | Maximum upload size; default `10` MB. |
 | `ELEVENLABS_API_KEY` | For speech | ElevenLabs API key. Optional for image analysis and text display. |
@@ -159,6 +160,19 @@ uv run streamlit run app.py
 ```
 
 Open the local URL printed by Streamlit. To analyze an image, configure `GOOGLE_API_KEY` using an account and access level you already have. Speech is optional and requires a configured ElevenLabs key.
+
+## Deploy to Streamlit Community Cloud
+
+1. Push the repository to GitHub (do not commit `.env`, `.streamlit/secrets.toml`, or ADK session data).
+2. In Streamlit Community Cloud, create an app with **Main file path**: `app.py`.
+3. Add app secrets in Streamlit Cloud settings:
+
+   ```toml
+   GOOGLE_API_KEY = "your-google-api-key"
+   ELEVENLABS_API_KEY = "your-elevenlabs-api-key" # optional
+   ```
+
+4. Deploy. The app reads these values through Streamlit secrets/env config; no secrets should be in the repository.
 
 ## Launch Google ADK Web
 
