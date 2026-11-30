@@ -18,7 +18,7 @@ _BASE_URL = "https://api.elevenlabs.io/v1/text-to-speech"
 def synthesize_speech(
     text: str,
     settings: Settings,
-    language_code: Literal["ur", "ps"] | None = None,
+    language_code: Literal["en", "ur", "ps"] | None = None,
 ) -> bytes:
     """Convert explanation text to MP3 audio via the ElevenLabs REST API.
 
@@ -40,8 +40,6 @@ def synthesize_speech(
     }
 
     model_id = settings.elevenlabs_model_id
-    # Multilingual v2 does not support Urdu or Pashto. Keep existing local
-    # configs working by selecting v4 for these requested languages.
     if language_code in {"ur", "ps"} and model_id == "eleven_multilingual_v2":
         model_id = "eleven_v4"
 
@@ -53,8 +51,6 @@ def synthesize_speech(
             "similarity_boost": 0.75,
         },
     }
-    # Eleven Multilingual v2 detects language from the text and rejects the
-    # language_code request field. Other supported models may use the hint.
     if language_code is not None and model_id != "eleven_multilingual_v2":
         payload["language_code"] = language_code
 

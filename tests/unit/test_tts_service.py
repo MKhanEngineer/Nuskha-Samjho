@@ -31,7 +31,7 @@ def mp3_frame() -> bytes:
 # ── Happy path ──────────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("language_code", ["ur", "ps"])
+@pytest.mark.parametrize("language_code", ["en", "ur", "ps"])
 def test_synthesize_returns_audio_bytes_on_success(language_code: str) -> None:
     fake_audio = mp3_frame()
 
