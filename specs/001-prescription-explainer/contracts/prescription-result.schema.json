@@ -26,11 +26,11 @@
       "type": "array",
       "items": { "$ref": "#/$defs/prescriptionDetail" }
     },
-    "explanation_language": { "enum": ["ur", "ps"] },
+    "explanation_language": { "enum": ["en", "ur", "ps"] },
     "explanation": { "type": ["string", "null"] },
-    "needs_professional_confirmation": { "type": "boolean" },
+    "needs_professional_confirmation": { "const": true },
     "user_message_code": {
-      "enum": ["success", "partial_uncertainty", "invalid_upload", "unreadable_image", "not_prescription", "multiple_prescriptions", "provider_unavailable", "rate_limited", "model_output_invalid", "language_unavailable", "processing_failed"]
+      "enum": ["success", "partial_uncertainty", "invalid_upload", "unreadable_image", "not_prescription", "multiple_prescriptions", "provider_unavailable", "rate_limited", "model_output_invalid", "language_unavailable", "processing_failed", "content_unavailable"]
     }
   },
   "$defs": {

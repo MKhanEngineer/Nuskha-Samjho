@@ -19,9 +19,13 @@ class UserMessageCode(StrEnum):
     MODEL_OUTPUT_INVALID = "model_output_invalid"
     LANGUAGE_UNAVAILABLE = "language_unavailable"
     PROCESSING_FAILED = "processing_failed"
+    CONTENT_UNAVAILABLE = "content_unavailable"
     TTS_UNAVAILABLE = "tts_unavailable"
     TTS_RATE_LIMITED = "tts_rate_limited"
     TTS_FAILED = "tts_failed"
+    STT_UNAVAILABLE = "stt_unavailable"
+    STT_RATE_LIMITED = "stt_rate_limited"
+    STT_FAILED = "stt_failed"
 
 
 _SAFE_MESSAGES: dict[UserMessageCode, str] = {
@@ -36,9 +40,13 @@ _SAFE_MESSAGES: dict[UserMessageCode, str] = {
     UserMessageCode.MODEL_OUTPUT_INVALID: "The result could not be checked safely. Try again.",
     UserMessageCode.LANGUAGE_UNAVAILABLE: "An explanation in the selected language is unavailable right now.",
     UserMessageCode.PROCESSING_FAILED: "The prescription could not be processed safely. Try again.",
+    UserMessageCode.CONTENT_UNAVAILABLE: "That request could not be completed safely. Try a different question.",
     UserMessageCode.TTS_UNAVAILABLE: "The voice service is temporarily unavailable. Try again later.",
     UserMessageCode.TTS_RATE_LIMITED: "The voice service is busy. Wait a moment and try again.",
     UserMessageCode.TTS_FAILED: "The explanation could not be read aloud. Try again.",
+    UserMessageCode.STT_UNAVAILABLE: "Voice transcription is temporarily unavailable. Try again later.",
+    UserMessageCode.STT_RATE_LIMITED: "Voice transcription is busy. Wait a moment and try again.",
+    UserMessageCode.STT_FAILED: "The recording could not be transcribed. Try recording again or type your question.",
 }
 
 

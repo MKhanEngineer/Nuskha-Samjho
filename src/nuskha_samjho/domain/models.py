@@ -6,9 +6,11 @@ from enum import StrEnum
 from typing import Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from nuskha_samjho.domain.errors import UserMessageCode
+
+Language = Literal["en", "ur", "ps"]
 
 
 class FieldStatus(StrEnum):
@@ -79,7 +81,7 @@ class PrescriptionRequest(BaseModel):
 
     image_bytes: bytes = Field(repr=False, min_length=1)
     media_type: Literal["image/jpeg", "image/png", "image/webp"]
-    language: Literal["ur", "ps"]
+    language: Language
     request_id: str = Field(default_factory=lambda: uuid4().hex, min_length=1)
 
 
@@ -89,10 +91,16 @@ class PrescriptionAnalysis(_CheckedResultModel):
     request_id: str = Field(min_length=1)
     image_status: ImageStatus
     details: list[PrescriptionDetail]
-    explanation_language: Literal["ur", "ps"]
+    explanation_language: Language
     explanation: str | None
     needs_professional_confirmation: bool
     user_message_code: UserMessageCode
+
+    @field_validator("needs_professional_confirmation", mode="before")
+    @classmethod
+    def always_require_professional_confirmation(cls, _value: object) -> bool:
+        """Never accept a prescription result that removes the confirmation warning."""
+        return True
 
     @model_validator(mode="after")
     def require_confirmation_for_unclear_fields(self) -> "PrescriptionAnalysis":
@@ -109,3 +117,15 @@ class PrescriptionAnalysis(_CheckedResultModel):
                     raise ValueError("Unclear prescription fields require professional confirmation.")
                 break
         return self
+
+
+class HelpResult(_CheckedResultModel):
+    """A checked plain-text answer for general help mode."""
+
+    language: Language
+    document_type: str
+    translation_or_answer: str
+    explanation: str
+    unclear: str
+    disclaimer: str
+    plain_text: str

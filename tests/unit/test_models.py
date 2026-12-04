@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from nuskha_samjho.domain.models import (
     ExtractedField,
     FieldStatus,
+    HelpResult,
     PrescriptionAnalysis,
     PrescriptionDetail,
     PrescriptionRequest,
@@ -21,6 +22,26 @@ def test_analysis_payload_parses_into_typed_models() -> None:
 
     assert parsed.explanation_language == "ps"
     assert parsed.details[0].additional_instruction.status is FieldStatus.NOT_PRESENT
+
+
+def test_english_analysis_payload_is_valid() -> None:
+    parsed = PrescriptionAnalysis.model_validate(analysis_payload("en"))
+
+    assert parsed.explanation_language == "en"
+
+
+def test_help_result_supports_all_three_languages() -> None:
+    for language in ("en", "ur", "ps"):
+        result = HelpResult(
+            language=language,
+            document_type="Question",
+            translation_or_answer="Answer",
+            explanation="Explanation",
+            unclear="None",
+            disclaimer="Disclaimer",
+            plain_text="Question\nAnswer\nExplanation\nNone\nDisclaimer",
+        )
+        assert result.language == language
 
 
 def test_not_present_field_rejects_a_value() -> None:
@@ -45,7 +66,7 @@ def test_unclear_field_cannot_expose_a_candidate_value() -> None:
         )
 
 
-def test_unclear_field_requires_professional_confirmation() -> None:
+def test_confirmation_is_always_true_even_when_provider_returns_false() -> None:
     payload = analysis_payload()
     payload["details"][0]["dosage"] = {
         "status": "unclear",
@@ -56,8 +77,8 @@ def test_unclear_field_requires_professional_confirmation() -> None:
     }
     payload["needs_professional_confirmation"] = False
 
-    with pytest.raises(ValidationError):
-        PrescriptionAnalysis.model_validate(payload)
+    result = PrescriptionAnalysis.model_validate(payload)
+    assert result.needs_professional_confirmation is True
 
 
 def test_request_repr_does_not_expose_uploaded_bytes() -> None:

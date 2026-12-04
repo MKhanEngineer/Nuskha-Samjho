@@ -1,7 +1,9 @@
 streamlit==1.66.0
 google-adk==2.13.0
+fastapi==0.165.0
 google-genai==2.34.0
 pydantic==2.14.4
 python-dotenv==1.2.4
 pillow==12.3.0
 httpx==0.28.1
+uvicorn==0.54.0
